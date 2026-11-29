@@ -26,7 +26,7 @@ This document describes how iqnatura.com is built: its parts, how requests move 
 | **Price before contact** | The estimate must work with no address, no login and no server round-trip, so pricing runs in the browser. |
 | **Convert to an assessment** | The request form is short, pre-filled from the estimate, and resilient to network retries. |
 | **Bilingual North Texas audience** | Every visible string is translatable; switching language never loses state. |
-| **Owner-maintained** | One person maintains the site with AI coding help, so there's no build tooling, no framework upgrades and plain files only. |
+| **Owner-maintained** | One person maintains the site, so there's no build tooling, no framework upgrades and plain files only. |
 | **Trustworthy** | No tracking without consent, a strict CSP, and no third-party scripts beyond the consent-gated tag manager. |
 
 ## 2. System context
@@ -293,7 +293,7 @@ Application controls:
 
 ```mermaid
 flowchart LR
-    dev["Local edit<br/>VS Code + AI coding agent"] --> branch["Feature branch<br/>GitHub"]
+    dev["Local edit<br/>VS Code"] --> branch["Feature branch<br/>GitHub"]
     branch --> pr["Pull request<br/>review + checklist"]
     pr --> main["main"]
     main --> host["Upload to host<br/>static files + api/"]
