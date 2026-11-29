@@ -9,13 +9,12 @@ This document describes how iqnatura.com is built: its parts, how requests move 
 3. [Components](#3-components)
 4. [Front-end module map](#4-front-end-module-map)
 5. [Key flows](#5-key-flows)
-6. [Pricing model](#6-pricing-model)
-7. [Internationalization](#7-internationalization)
-8. [Privacy and analytics](#8-privacy-and-analytics)
-9. [Security](#9-security)
-10. [Quality attributes](#10-quality-attributes)
-11. [Deployment](#11-deployment)
-12. [Roadmap](#12-roadmap)
+6. [Internationalization](#6-internationalization)
+7. [Privacy and analytics](#7-privacy-and-analytics)
+8. [Security](#8-security)
+9. [Quality attributes](#9-quality-attributes)
+10. [Deployment](#10-deployment)
+11. [Roadmap](#11-roadmap)
 
 ---
 
@@ -85,7 +84,7 @@ flowchart TB
 | `index.html` | Page structure; every string carries a `data-i18n` key | ~290 lines |
 | `site.css` | Design tokens (`--ink`, `--teal`, `--paper`, …) and all styles | ~780 lines |
 | `site.js` | EN/ES dictionary (~660 keys), `t()`, currency/number formatting, language toggle, `site:language` event | ~2,000 lines |
-| `pricing.js` | Plans, rates, acreage tiers, minimums; no DOM access | ~120 lines |
+| `pricing.js` | Browser-side estimate engine; no DOM access | ~120 lines |
 | `home.js` | Estimator form, result panel, URL sync, request form, backend check, submission | ~800 lines |
 | `funnel.js` | Consent banner and browser-only quote funnel events | ~95 lines |
 | `api/status.php` | Health check that returns `{ ready, csrf_token }` | — |
@@ -132,10 +131,10 @@ sequenceDiagram
     V->>H: choose property, plan, area
     H->>U: replaceState(?customer&plan&area&unit)
     H->>P: estimate(plan, customer, area, unit)
-    alt valid (0.5–5 acres, plan offered)
+    alt valid input
         P-->>H: { monthly, annual, minimumApplied, … }
         H-->>V: show price + "Request assessment"
-    else Pro plan, < 0.5 or > 5 acres, "help me measure"
+    else out of range or custom plan
         P-->>H: null
         H-->>V: custom-quote panel → assessment
     end
@@ -196,44 +195,7 @@ stateDiagram-v2
     }
 ```
 
-## 6. Pricing model
-
-All rules live in `pricing.js`. Rates are monthly, and every plan includes up to **28 mowings per year**.
-
-| Plan | Business / church / school | HOA common areas | Homeowner | Method |
-|---|---|---|---|---|
-| **Essential** (robotic mowing) | $150 per acre | not offered | $130 per acre | per maintained acre |
-| **Plus** (mowing, edging, trimming, cleanup) | $280 first acre | $373 first acre | $262 first acre | progressive marginal acreage |
-| **Pro** (specialty grounds services) | quoted | quoted | quoted | custom |
-
-**Plus acreage tiers** (marginal, like tax brackets):
-
-| Acre band | Rate |
-|---|---|
-| 0–1 | 100 % of base |
-| 1–2 | 96 % |
-| 2–3 | 93 % |
-| 3–5 | 89 % |
-
-**Guards**
-
-- Standard estimates cover **0.5–5 mowable acres**. Outside that range, or for Pro, `estimate()` returns `null` and the UI routes to a custom assessment.
-- Minimums: Essential bills at least one acre; Plus bills at least 75 % of its base rate.
-- Area can be entered in acres or square feet (43,560 sq ft = 1 acre).
-
-**Worked examples** (from `pricing.js`):
-
-| Input | Monthly |
-|---|---|
-| Business, Plus, 1 acre | $280.00 |
-| Business, Plus, 2.5 acres | $679.00 |
-| Business, Essential, 2 acres | $300.00 |
-| Homeowner, Essential, 0.5 acres | $130.00 (minimum) |
-| HOA, Plus, 0.5 acres | $279.75 (minimum) |
-
-Because the engine is a pure function that also loads under Node (`require('./pricing.js')`), it can be unit-tested without a browser.
-
-## 7. Internationalization
+## 6. Internationalization
 
 - **Dictionary.** `site.js` holds one `copy` object: `key → [english, spanish]`.
 - **Binding.** Markup uses `data-i18n` (text), `data-i18n-aria` (aria-label) and `data-i18n-placeholder`.
@@ -241,7 +203,7 @@ Because the engine is a pure function that also loads under Node (`require('./pr
 - **Switching.** `apply()` rewrites every bound node, updates `<html lang>` and internal links, then fires `site:language` so dynamic content (prices, results, errors) re-renders in place.
 - **Formatting.** Currency and numbers use `en-US` / `es-US` locales.
 
-## 8. Privacy and analytics
+## 7. Privacy and analytics
 
 | Storage key | Where | Purpose | Requires consent |
 |---|---|---|---|
@@ -258,7 +220,7 @@ Google Tag Manager loads only after opt-in, with Google Consent Mode v2 defaults
 
 `robots.txt` disallows `/api/`.
 
-## 9. Security
+## 8. Security
 
 Response headers served on every page:
 
@@ -279,7 +241,7 @@ Application controls:
 - A honeypot field catches bots.
 - No secrets ship to the client; the only public identifier is the GTM container id.
 
-## 10. Quality attributes
+## 9. Quality attributes
 
 | Attribute | Approach |
 |---|---|
@@ -289,7 +251,7 @@ Application controls:
 | **Maintainability** | Plain files, one global per module, pricing isolated from UI, translation keys instead of hard-coded copy. |
 | **SEO** | Static HTML content, sitemap, `robots.txt`, a custom 404 page. |
 
-## 11. Deployment
+## 10. Deployment
 
 ```mermaid
 flowchart LR
@@ -305,7 +267,7 @@ flowchart LR
 - **Cache busting.** Assets are referenced with a `?v=<hash>` query; bump it whenever a file changes.
 - **Release checks.** Price spot checks, the EN/ES toggle, one real test request, a mobile layout check at 390 px, and an axe scan.
 
-## 12. Roadmap
+## 11. Roadmap
 
 | Item | Status |
 |---|---|
